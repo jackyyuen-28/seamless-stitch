@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SeamlessStitch — 自動無縫截圖拼接工具</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="3" width="16" height="7" rx="2"/>
+            <rect x="4" y="14" width="16" height="7" rx="2"/>
+            <path d="M8 10v4M16 10v4" stroke-dasharray="2 2"/>
+          </svg>
+        </div>
+        <div>
+          <h1>SeamlessStitch</h1>
+          <span class="subtitle">自動無縫截圖拼接 · 多格式匯出</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="privacy-badge" title="所有圖片運算皆在您的瀏覽器本機完成，絕不上傳伺服器">
+          <span class="dot"></span> 100% 本機處理
+        </span>
+        <button id="btnDemo" class="btn btn-secondary btn-sm" title="產生 3 張模擬重疊截圖來測試自動拼接">
+          載入測試範例
+        </button>
+        <button id="btnTheme" class="btn btn-icon" title="切換深淺色主題" aria-label="切換深淺色主題">
+          <svg id="iconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+          </svg>
+          <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-column Studio Workspace -->
+    <main class="workspace">
+      <!-- Left Sidebar: Screenshots Queue -->
+      <aside class="panel panel-left">
+        <div class="panel-header">
+          <h2>截圖列表 <span id="countBadge" class="badge">0</span></h2>
+          <div class="panel-header-actions">
+            <button id="btnSortName" class="btn-text" title="依檔名排序">排序</button>
+            <button id="btnReverse" class="btn-text" title="反轉順序">反轉</button>
+            <button id="btnClearAll" class="btn-text danger" title="清除全部">清空</button>
+          </div>
+        </div>
+
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <input id="fileInput" type="file" accept="image/*" multiple hidden />
+          <div class="dropzone-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <p class="dropzone-title">拖放截圖至此，或點擊選擇</p>
+          <p class="dropzone-hint">也支援直接按 <kbd>Ctrl</kbd>+<kbd>V</kbd> 貼上剪貼簿截圖</p>
+        </div>
+
+        <ul id="imageList" class="image-list" aria-label="已上傳的截圖"></ul>
+      </aside>
+
+      <!-- Center: Live Stitched Preview -->
+      <section class="stage">
+        <div class="stage-toolbar">
+          <div class="toolbar-group">
+            <button id="btnZoomOut" class="btn btn-icon btn-sm" title="縮小">−</button>
+            <span id="zoomLabel" class="zoom-label">自動</span>
+            <button id="btnZoomIn" class="btn btn-icon btn-sm" title="放大">+</button>
+            <button id="btnZoomFit" class="btn btn-secondary btn-sm" title="符合預覽寬度">符合畫面</button>
+          </div>
+
+          <div class="toolbar-group">
+            <label class="toggle-chip" title="在預覽圖上顯示自動偵測的拼接接縫位置">
+              <input id="chkShowSeams" type="checkbox" checked />
+              <span>顯示接縫線</span>
+            </label>
+            <span id="dimBadge" class="dim-badge">— × — px</span>
+          </div>
+
+          <div class="toolbar-group">
+            <button id="btnCopy" class="btn btn-secondary btn-sm" disabled title="將拼接好的圖片複製到剪貼簿 (PNG)">
+              複製圖片
+            </button>
+          </div>
+        </div>
+
+        <div id="previewContainer" class="preview-container">
+          <div id="emptyState" class="empty-state">
+            <div class="empty-illustration" aria-hidden="true">
+              <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                <rect x="12" y="8" width="40" height="22" rx="4" stroke="currentColor" stroke-width="2" opacity="0.7"/>
+                <rect x="12" y="34" width="40" height="22" rx="4" stroke="currentColor" stroke-width="2" opacity="0.7"/>
+                <path d="M18 16h18M18 22h28M18 42h24M18 48h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+                <path d="M8 32h48" stroke="#6366f1" stroke-width="2" stroke-dasharray="4 4"/>
+              </svg>
+            </div>
+            <h3>匯入多張截圖，自動合成一張無縫大圖</h3>
+            <p>自動偵測重疊區域並去除重複內容，支援固定標題列／底部導航列裁切，可匯出 PNG、JPG、WebP、BMP 及 PDF。</p>
+            <div class="empty-actions">
+              <button id="btnEmptyPick" class="btn btn-primary">選擇截圖檔案</button>
+              <button id="btnEmptyDemo" class="btn btn-secondary">載入測試範例</button>
+            </div>
+          </div>
+
+          <div id="canvasWrapper" class="canvas-wrapper" style="display:none">
+            <canvas id="previewCanvas"></canvas>
+            <div id="seamOverlay" class="seam-overlay"></div>
+          </div>
+        </div>
+
+        <div id="statusBar" class="status-bar">
+          <span id="statusText">就緒 — 請新增至少 2 張截圖開始拼接</span>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Settings & Export -->
+      <aside class="panel panel-right">
+        <div class="panel-scroll">
+          <!-- Stitch Settings -->
+          <section class="control-section">
+            <h3>拼接設定</h3>
+
+            <div class="field">
+              <label>拼接方向</label>
+              <div class="segmented" role="radiogroup">
+                <button class="seg-btn active" data-direction="vertical">垂直長圖</button>
+                <button class="seg-btn" data-direction="horizontal">水平寬圖</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>拼接模式</label>
+              <div class="segmented" role="radiogroup">
+                <button class="seg-btn active" data-mode="auto">自動無縫去重</button>
+                <button class="seg-btn" data-mode="direct">直接拼接</button>
+              </div>
+            </div>
+
+            <div id="autoSettingsGroup">
+              <div class="field">
+                <div class="field-row">
+                  <label>固定頁首 / 頁尾裁切</label>
+                  <button id="btnAutoBars" class="btn-text" title="自動偵測重複的頂部狀態列或底部導航列">自動偵測</button>
+                </div>
+                <div class="dual-inputs">
+                  <div class="mini-input">
+                    <span id="lblCropTop">頂部 (px)</span>
+                    <input id="inputCropTop" type="number" min="0" max="600" value="0" />
+                  </div>
+                  <div class="mini-input">
+                    <span id="lblCropBottom">底部 (px)</span>
+                    <input id="inputCropBottom" type="number" min="0" max="600" value="0" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-row">
+                  <label for="rangeSensitivity">重疊偵測寬容度</label>
+                  <span id="valSensitivity" class="val-tag">18</span>
+                </div>
+                <input id="rangeSensitivity" type="range" min="4" max="45" value="18" />
+              </div>
+
+              <div class="field">
+                <div class="field-row">
+                  <label for="rangeFeather">接縫羽化融合</label>
+                  <span id="valFeather" class="val-tag">4 px</span>
+                </div>
+                <input id="rangeFeather" type="range" min="0" max="24" value="4" />
+              </div>
+            </div>
+
+            <div id="directSettingsGroup" style="display:none">
+              <div class="field">
+                <div class="field-row">
+                  <label for="rangeGap">圖片間距</label>
+                  <span id="valGap" class="val-tag">0 px</span>
+                </div>
+                <input id="rangeGap" type="range" min="0" max="80" value="0" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="selectAlign">尺寸不一致時對齊方式</label>
+              <div class="align-row">
+                <select id="selectAlign">
+                  <option value="stretch">自動等比縮放對齊</option>
+                  <option value="center" selected>置中對齊</option>
+                  <option value="start">靠左 / 靠上對齊</option>
+                  <option value="end">靠右 / 靠下對齊</option>
+                </select>
+                <input id="inputBgColor" type="color" value="#ffffff" title="背景填充色" />
+              </div>
+            </div>
+          </section>
+
+          <!-- Per-Seam Fine Tuning -->
+          <section id="seamSection" class="control-section" style="display:none">
+            <div class="field-row">
+              <h3>各接縫重疊微調</h3>
+              <button id="btnResetSeams" class="btn-text">重設自動</button>
+            </div>
+            <div id="seamControls" class="seam-controls"></div>
+          </section>
+
+          <!-- Export Section -->
+          <section class="control-section export-section">
+            <h3>匯出格式</h3>
+
+            <div class="format-grid" id="formatGrid">
+              <button class="format-card active" data-format="png">
+                <strong>PNG</strong>
+                <span>無損清晰</span>
+              </button>
+              <button class="format-card" data-format="jpeg">
+                <strong>JPG</strong>
+                <span>檔案較小</span>
+              </button>
+              <button class="format-card" data-format="webp">
+                <strong>WebP</strong>
+                <span>高壓縮比</span>
+              </button>
+              <button class="format-card" data-format="bmp">
+                <strong>BMP</strong>
+                <span>原始點陣</span>
+              </button>
+              <button class="format-card" data-format="pdf">
+                <strong>PDF 單頁</strong>
+                <span>連續長圖</span>
+              </button>
+              <button class="format-card" data-format="pdf-a4">
+                <strong>PDF A4</strong>
+                <span>自動分頁</span>
+              </button>
+            </div>
+
+            <div id="qualityField" class="field" style="display:none">
+              <div class="field-row">
+                <label for="rangeQuality">壓縮品質</label>
+                <span id="valQuality" class="val-tag">92%</span>
+              </div>
+              <input id="rangeQuality" type="range" min="40" max="100" value="92" />
+            </div>
+
+            <div class="field">
+              <label for="inputFilename">檔案名稱</label>
+              <div class="filename-input">
+                <input id="inputFilename" type="text" value="seamless-stitch" placeholder="輸入檔名" />
+                <span id="extPreview" class="ext-pill">.png</span>
+              </div>
+            </div>
+
+            <div class="export-meta">
+              <span>預估大小</span>
+              <strong id="estSize">—</strong>
+            </div>
+
+            <button id="btnDownload" class="btn btn-primary btn-block" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              下載無縫大圖
+            </button>
+          </section>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
